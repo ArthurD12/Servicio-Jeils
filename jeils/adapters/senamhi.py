@@ -541,6 +541,16 @@ async def cargar_datos_senamhi():
         return datos, False
 
 
+def datos_cargados() -> pd.DataFrame | None:
+    """Devuelve el CSV ya procesado en memoria, sin descargarlo.
+
+    Lo usa el historial climático para reutilizar exactamente los mismos
+    datos que el adaptador ya cargó (spec 06).
+    """
+
+    return _datos_senamhi
+
+
 
 
 

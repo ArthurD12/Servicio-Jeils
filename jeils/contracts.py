@@ -79,10 +79,56 @@ class ResultadoSenace(BaseModel):
     avisos: list[str] = []
 
 
+# ---------- Historial climático ----------
+class HistorialEstacion(BaseModel):
+    nombre: str
+    distancia_km: float | None = None
+
+
+class HistorialPeriodo(BaseModel):
+    anio_inicio: int | None = None
+    anio_fin: int | None = None
+    anios_con_datos: int = 0
+
+
+class HistorialMes(BaseModel):
+    mes: int = Field(ge=1, le=12)
+    nombre: str
+    temp_media_c: float | None = None
+    humedad_media_pct: float | None = None
+    precipitacion_total_media_mm: float | None = None
+    dias_con_lluvia_pct: float | None = None
+
+
+class TemporadaLluviosa(BaseModel):
+    meses: list[int]
+    etiqueta: str
+
+
+class ProbabilidadLluviaEvento(BaseModel):
+    fecha: date
+    porcentaje: float | None = None
+    ventana_dias: int
+    dias_muestra: int
+    umbral_mm: float
+    bajo_muestra: bool = False
+
+
+class HistorialClimatico(BaseModel):
+    estacion: HistorialEstacion | None = None
+    periodo: HistorialPeriodo
+    mensual: list[HistorialMes]
+    meses_mayor_lluvia: list[int] = []
+    temporada_lluviosa: TemporadaLluviosa | None = None
+    probabilidad_lluvia_evento: ProbabilidadLluviaEvento | None = None
+    aviso: str = "Estimación basada en datos históricos; no constituye un pronóstico."
+
+
 # ---------- Salida unificada ----------
 class EvaluacionResponse(BaseModel):
     senamhi: ResultadoSenamhi | None = None
     senace: ResultadoSenace | None = None
     advertencias: list[str] = []
     es_pronostico: bool = False  # siempre False: son datos históricos
+    historial_climatico: HistorialClimatico | None = None
     generado_en: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

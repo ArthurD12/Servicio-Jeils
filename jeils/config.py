@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     max_station_distance_km: float = 100.0
     cors_origins: list[str] = ["*"]  # TODO(equipo): restringir en producción
 
+    # Historial climático
+    umbral_lluvia_mm: float = 0.1
+    ventana_dias: int = 3
+    historial_cache_ttl_seconds: int = 86400  # 24 h para el resumen por estación
+
     # Configuración del Gateway
     rate_limit_requests: int = 30
     rate_limit_window_seconds: int = 60

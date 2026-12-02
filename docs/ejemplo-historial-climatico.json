@@ -1,0 +1,133 @@
+{
+  "estacion": {
+    "nombre": "MATUCANA",
+    "distancia_km": 80.98
+  },
+  "periodo": {
+    "anio_inicio": 2015,
+    "anio_fin": 2024,
+    "anios_con_datos": 10
+  },
+  "mensual": [
+    {
+      "mes": 1,
+      "nombre": "Enero",
+      "temp_media_c": 14.89,
+      "humedad_media_pct": 82.45,
+      "precipitacion_total_media_mm": 70.28,
+      "dias_con_lluvia_pct": 71.0
+    },
+    {
+      "mes": 2,
+      "nombre": "Febrero",
+      "temp_media_c": 15.04,
+      "humedad_media_pct": 85.26,
+      "precipitacion_total_media_mm": 69.63,
+      "dias_con_lluvia_pct": 71.0
+    },
+    {
+      "mes": 3,
+      "nombre": "Marzo",
+      "temp_media_c": 14.99,
+      "humedad_media_pct": 86.69,
+      "precipitacion_total_media_mm": 87.3,
+      "dias_con_lluvia_pct": 79.4
+    },
+    {
+      "mes": 4,
+      "nombre": "Abril",
+      "temp_media_c": 15.4,
+      "humedad_media_pct": 79.11,
+      "precipitacion_total_media_mm": 22.81,
+      "dias_con_lluvia_pct": 43.0
+    },
+    {
+      "mes": 5,
+      "nombre": "Mayo",
+      "temp_media_c": 15.75,
+      "humedad_media_pct": 59.36,
+      "precipitacion_total_media_mm": 2.0,
+      "dias_con_lluvia_pct": 10.8
+    },
+    {
+      "mes": 6,
+      "nombre": "Junio",
+      "temp_media_c": 14.95,
+      "humedad_media_pct": 42.86,
+      "precipitacion_total_media_mm": 1.77,
+      "dias_con_lluvia_pct": 3.0
+    },
+    {
+      "mes": 7,
+      "nombre": "Julio",
+      "temp_media_c": 14.92,
+      "humedad_media_pct": 39.53,
+      "precipitacion_total_media_mm": 0.1,
+      "dias_con_lluvia_pct": 0.8
+    },
+    {
+      "mes": 8,
+      "nombre": "Agosto",
+      "temp_media_c": 15.37,
+      "humedad_media_pct": 40.03,
+      "precipitacion_total_media_mm": 1.4,
+      "dias_con_lluvia_pct": 3.3
+    },
+    {
+      "mes": 9,
+      "nombre": "Septiembre",
+      "temp_media_c": 15.99,
+      "humedad_media_pct": 47.88,
+      "precipitacion_total_media_mm": 2.38,
+      "dias_con_lluvia_pct": 11.7
+    },
+    {
+      "mes": 10,
+      "nombre": "Octubre",
+      "temp_media_c": 15.72,
+      "humedad_media_pct": 58.33,
+      "precipitacion_total_media_mm": 12.18,
+      "dias_con_lluvia_pct": 27.2
+    },
+    {
+      "mes": 11,
+      "nombre": "Noviembre",
+      "temp_media_c": 15.71,
+      "humedad_media_pct": 55.45,
+      "precipitacion_total_media_mm": 10.86,
+      "dias_con_lluvia_pct": 21.8
+    },
+    {
+      "mes": 12,
+      "nombre": "Diciembre",
+      "temp_media_c": 15.26,
+      "humedad_media_pct": 75.76,
+      "precipitacion_total_media_mm": 45.9,
+      "dias_con_lluvia_pct": 50.2
+    }
+  ],
+  "meses_mayor_lluvia": [
+    3,
+    1,
+    2
+  ],
+  "temporada_lluviosa": {
+    "meses": [
+      12,
+      1,
+      2,
+      3,
+      4
+    ],
+    "etiqueta": "Diciembre – Abril"
+  },
+  "probabilidad_lluvia_evento": {
+    "fecha": "2026-10-05",
+    "porcentaje": 25.4,
+    "ventana_dias": 3,
+    "dias_muestra": 63,
+    "umbral_mm": 0.1,
+    "bajo_muestra": false
+  },
+  "aviso": "Estimación basada en datos históricos; no constituye un pronóstico."
+}

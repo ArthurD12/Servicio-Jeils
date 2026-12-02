@@ -5,3 +5,4 @@ Cada integrante anota aquí los prompts clave que usó, qué herramienta usó y 
 | Fecha | Integrante | Herramienta | Módulo | Prompt resumido | Qué se corrigió/revisó |
 |---|---|---|---|---|---|
 | 12/11/2026 | Menéndez Reinoso Oscar Sebastian | Claude | Adaptador SENACE | Pedí que implementara el adaptador SENACE según la spec 02 | Revisé que las 15 pruebas pasaran en mi computadora |
+| 02/12/2026 | Equipo (backend) | OpenCode | Historial climático (spec 06) | Implementar la PARTE A del historial climático por locación: spec 06, módulo `jeils/historial.py` con funciones puras, contrato opcional, integración en normalizador/orquestador, caché del resumen por estación, degradación grácil, tests con CSV fixture y documentación; sin tocar `frontend/`. | Revisé los cálculos (umbral, temporada dic–ene, 29 de febrero), que el CSV se reutilice sin segunda descarga y que la suite pase sin red. |
