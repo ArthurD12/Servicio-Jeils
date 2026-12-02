@@ -1,0 +1,18 @@
+{
+  "estacion": {
+    "nombre": "IMATA",
+    "distancia_km": 273.68,
+    "representatividad": "no_disponible",
+    "aviso_distancia": "No hay una estación meteorológica representativa cerca de esta locación (la más cercana está a 273.68 km)."
+  },
+  "periodo": {
+    "anio_inicio": null,
+    "anio_fin": null,
+    "anios_con_datos": 0
+  },
+  "mensual": null,
+  "meses_mayor_lluvia": null,
+  "temporada_lluviosa": null,
+  "probabilidad_lluvia_evento": null,
+  "aviso": "No hay una estación meteorológica representativa cerca de esta locación (la más cercana está a 273.68 km)."
+}
