@@ -286,6 +286,26 @@
       margin: 0.35rem 0 1rem;
     }
 
+    .hist-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-left: 6px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: 6px;
+      padding: 0.85rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0.35rem 0 1rem;
+    }
+
+    .hist-banner-icono {
+      font-size: 1.1rem;
+      line-height: 1.2;
+    }
+
     .hist-error {
       background: var(--err-bg);
       color: var(--err-text);
@@ -544,9 +564,16 @@
         <div id="mock-banner" class="mock-banner hidden" role="status">
           Modo de prueba — Datos simulados
         </div>
+        <!-- Aviso de representatividad (media = nota discreta; baja = banner de alerta) -->
+        <div id="historial-banner" class="hist-banner hidden" role="alert">
+          <span class="hist-banner-icono" aria-hidden="true">⚠️</span>
+          <span id="historial-banner-texto"></span>
+        </div>
         <p id="historial-nota" class="hist-note hidden"></p>
+        <p id="historial-no-disponible" class="hist-note hidden"></p>
         <div id="historial-error" class="hist-error hidden" role="alert"></div>
 
+        <div id="historial-contenido">
         <h3>Día del evento</h3>
         <div class="table-scroll">
           <table class="hist-table">
@@ -610,6 +637,7 @@
         </div>
 
         <p id="hist-aviso" class="hist-aviso hidden"></p>
+        </div>
       </section>
 
       <!-- Proyectos SENACE -->
@@ -649,16 +677,21 @@
     const lonInput = document.getElementById('longitud');
 
     // Historial climático (frontend)
-    const DISTANCIA_ESTACION_LEJANA_KM = 50;
     const MESES_NOMBRE = {
       1: 'Enero', 2: 'Febrero', 3: 'Marzo', 4: 'Abril', 5: 'Mayo', 6: 'Junio',
       7: 'Julio', 8: 'Agosto', 9: 'Septiembre', 10: 'Octubre', 11: 'Noviembre', 12: 'Diciembre'
     };
-    const usarMockHistorial = new URLSearchParams(window.location.search).get('mock') === '1';
+    const parametrosUrl = new URLSearchParams(window.location.search);
+    const usarMockHistorial = parametrosUrl.get('mock') === '1';
+    const representatividadMockSolicitada = (parametrosUrl.get('representatividad') || 'alta').toLowerCase();
     const mockBanner = document.getElementById('mock-banner');
     const historialSection = document.getElementById('historial-section');
     const historialTitle = document.getElementById('historial-title');
+    const historialBanner = document.getElementById('historial-banner');
+    const historialBannerTexto = document.getElementById('historial-banner-texto');
     const historialNota = document.getElementById('historial-nota');
+    const historialNoDisponible = document.getElementById('historial-no-disponible');
+    const historialContenido = document.getElementById('historial-contenido');
     const historialError = document.getElementById('historial-error');
     const histEventoTbody = document.getElementById('hist-evento-tbody');
     const histMensualTable = document.getElementById('hist-mensual-table');
@@ -686,27 +719,64 @@
     }
 
     // === MOCK_HISTORIAL (solo desarrollo; eliminar este bloque si ya no se usa ?mock=1) ===
+    const MOCK_MENSUAL = [
+      { mes: 1, nombre: 'Enero', temp_media_c: 15.4, humedad_media_pct: 61.2, precipitacion_total_media_mm: 98.3, dias_con_lluvia_pct: 54.0 },
+      { mes: 2, nombre: 'Febrero', temp_media_c: 15.6, humedad_media_pct: 63.5, precipitacion_total_media_mm: 120.1, dias_con_lluvia_pct: 60.2 },
+      { mes: 3, nombre: 'Marzo', temp_media_c: 15.2, humedad_media_pct: 62.8, precipitacion_total_media_mm: 110.7, dias_con_lluvia_pct: 58.1 },
+      { mes: 4, nombre: 'Abril', temp_media_c: 14.7, humedad_media_pct: 57.4, precipitacion_total_media_mm: 35.6, dias_con_lluvia_pct: 22.4 },
+      { mes: 5, nombre: 'Mayo', temp_media_c: 13.9, humedad_media_pct: 52.1, precipitacion_total_media_mm: 8.2, dias_con_lluvia_pct: 8.5 },
+      { mes: 6, nombre: 'Junio', temp_media_c: 13.1, humedad_media_pct: 49.8, precipitacion_total_media_mm: 2.1, dias_con_lluvia_pct: 3.0 },
+      { mes: 7, nombre: 'Julio', temp_media_c: 12.8, humedad_media_pct: 48.3, precipitacion_total_media_mm: 1.4, dias_con_lluvia_pct: 2.1 },
+      { mes: 8, nombre: 'Agosto', temp_media_c: 13.4, humedad_media_pct: 50.0, precipitacion_total_media_mm: 3.8, dias_con_lluvia_pct: 4.6 },
+      { mes: 9, nombre: 'Septiembre', temp_media_c: 14.0, humedad_media_pct: 52.7, precipitacion_total_media_mm: 10.5, dias_con_lluvia_pct: 9.8 },
+      { mes: 10, nombre: 'Octubre', temp_media_c: 14.6, humedad_media_pct: 55.3, precipitacion_total_media_mm: 24.9, dias_con_lluvia_pct: 16.3 },
+      { mes: 11, nombre: 'Noviembre', temp_media_c: 14.9, humedad_media_pct: 57.1, precipitacion_total_media_mm: 42.0, dias_con_lluvia_pct: 25.7 },
+      { mes: 12, nombre: 'Diciembre', temp_media_c: 15.1, humedad_media_pct: 59.4, precipitacion_total_media_mm: 71.6, dias_con_lluvia_pct: 41.2 }
+    ];
+    const MOCK_ESCENARIOS_REPRESENTATIVIDAD = {
+      alta: {
+        estacion: { nombre: 'Matucana', distancia_km: 12.4, representatividad: 'alta', aviso_distancia: null }
+      },
+      media: {
+        estacion: {
+          nombre: 'Matucana',
+          distancia_km: 48.6,
+          representatividad: 'media',
+          aviso_distancia: 'La estación Matucana está a 48.60 km de la locación; puede no representar con exactitud su clima.'
+        }
+      },
+      baja: {
+        estacion: {
+          nombre: 'Matucana',
+          distancia_km: 77.94,
+          representatividad: 'baja',
+          aviso_distancia: 'La estación Matucana está a 77.94 km y puede tener un clima distinto al de la locación (altitud, costa, sierra o selva). Interpreta estos datos solo como referencia.'
+        }
+      },
+      no_disponible: {
+        estacion: {
+          nombre: 'Matucana',
+          distancia_km: null,
+          representatividad: 'no_disponible',
+          aviso_distancia: 'No se encontró una estación suficientemente cercana para representar el clima de la locación. No hay historial climático disponible.'
+        }
+      }
+    };
+    const escenarioMock = MOCK_ESCENARIOS_REPRESENTATIVIDAD[representatividadMockSolicitada] || MOCK_ESCENARIOS_REPRESENTATIVIDAD.alta;
+    const esMockNoDisponible = escenarioMock.estacion.representatividad === 'no_disponible';
+    const avisoBaseMock = 'Estimación basada en datos históricos; no constituye un pronóstico.';
     const MOCK_HISTORIAL = {
-      estacion: { nombre: 'Matucana', distancia_km: 77.94 },
+      estacion: escenarioMock.estacion,
       periodo: { anio_inicio: 2019, anio_fin: 2025, anios_con_datos: 7 },
-      mensual: [
-        { mes: 1, nombre: 'Enero', temp_media_c: 15.4, humedad_media_pct: 61.2, precipitacion_total_media_mm: 98.3, dias_con_lluvia_pct: 54.0 },
-        { mes: 2, nombre: 'Febrero', temp_media_c: 15.6, humedad_media_pct: 63.5, precipitacion_total_media_mm: 120.1, dias_con_lluvia_pct: 60.2 },
-        { mes: 3, nombre: 'Marzo', temp_media_c: 15.2, humedad_media_pct: 62.8, precipitacion_total_media_mm: 110.7, dias_con_lluvia_pct: 58.1 },
-        { mes: 4, nombre: 'Abril', temp_media_c: 14.7, humedad_media_pct: 57.4, precipitacion_total_media_mm: 35.6, dias_con_lluvia_pct: 22.4 },
-        { mes: 5, nombre: 'Mayo', temp_media_c: 13.9, humedad_media_pct: 52.1, precipitacion_total_media_mm: 8.2, dias_con_lluvia_pct: 8.5 },
-        { mes: 6, nombre: 'Junio', temp_media_c: 13.1, humedad_media_pct: 49.8, precipitacion_total_media_mm: 2.1, dias_con_lluvia_pct: 3.0 },
-        { mes: 7, nombre: 'Julio', temp_media_c: 12.8, humedad_media_pct: 48.3, precipitacion_total_media_mm: 1.4, dias_con_lluvia_pct: 2.1 },
-        { mes: 8, nombre: 'Agosto', temp_media_c: 13.4, humedad_media_pct: 50.0, precipitacion_total_media_mm: 3.8, dias_con_lluvia_pct: 4.6 },
-        { mes: 9, nombre: 'Septiembre', temp_media_c: 14.0, humedad_media_pct: 52.7, precipitacion_total_media_mm: 10.5, dias_con_lluvia_pct: 9.8 },
-        { mes: 10, nombre: 'Octubre', temp_media_c: 14.6, humedad_media_pct: 55.3, precipitacion_total_media_mm: 24.9, dias_con_lluvia_pct: 16.3 },
-        { mes: 11, nombre: 'Noviembre', temp_media_c: 14.9, humedad_media_pct: 57.1, precipitacion_total_media_mm: 42.0, dias_con_lluvia_pct: 25.7 },
-        { mes: 12, nombre: 'Diciembre', temp_media_c: 15.1, humedad_media_pct: 59.4, precipitacion_total_media_mm: 71.6, dias_con_lluvia_pct: 41.2 }
-      ],
-      meses_mayor_lluvia: [2, 3, 1],
-      temporada_lluviosa: { meses: [12, 1, 2, 3], etiqueta: 'Diciembre – Marzo' },
-      probabilidad_lluvia_evento: { fecha: '2026-10-05', porcentaje: 12.5, ventana_dias: 3, dias_muestra: 49, umbral_mm: 0.1, bajo_muestra: false },
-      aviso: 'Estimación basada en datos históricos; no constituye un pronóstico.'
+      mensual: esMockNoDisponible ? null : MOCK_MENSUAL,
+      meses_mayor_lluvia: esMockNoDisponible ? null : [2, 3, 1],
+      temporada_lluviosa: esMockNoDisponible ? null : { meses: [12, 1, 2, 3], etiqueta: 'Diciembre – Marzo' },
+      probabilidad_lluvia_evento: esMockNoDisponible ? null : { fecha: '2026-10-05', porcentaje: 12.5, ventana_dias: 3, dias_muestra: 49, umbral_mm: 0.1, bajo_muestra: false },
+      aviso: esMockNoDisponible
+        ? null
+        : (escenarioMock.estacion.aviso_distancia
+            ? `${avisoBaseMock} ${escenarioMock.estacion.aviso_distancia}`
+            : avisoBaseMock)
     };
     // === FIN MOCK_HISTORIAL ===
 
@@ -833,6 +903,10 @@
     function construirTituloHistorial(historial) {
       const estacion = historial?.estacion;
       const periodo = historial?.periodo;
+      if (obtenerRepresentatividad(historial) === 'no_disponible') {
+        return 'Historial climático';
+      }
+
       let titulo = estacion?.nombre
         ? `Historial climático de la estación ${estacion.nombre}`
         : 'Historial climático de la zona';
@@ -855,14 +929,45 @@
       return titulo;
     }
 
-    function renderNotaHistorial(historial) {
-      const distancia = valorNumerico(historial?.estacion?.distancia_km);
-      if (distancia !== null && distancia > DISTANCIA_ESTACION_LEJANA_KM) {
-        historialNota.textContent = `La estación está a ${formatearNumero(distancia, 2)} km de la locación; puede no representar con exactitud su clima.`;
+    const NIVELES_REPRESENTATIVIDAD = new Set(['alta', 'media', 'baja', 'no_disponible']);
+
+    function obtenerRepresentatividad(historial) {
+      const valor = historial?.estacion?.representatividad;
+      if (typeof valor !== 'string') return null;
+      const normalizado = valor.toLowerCase();
+      return NIVELES_REPRESENTATIVIDAD.has(normalizado) ? normalizado : null;
+    }
+
+    function obtenerAvisoDistancia(historial) {
+      const aviso = historial?.estacion?.aviso_distancia;
+      if (aviso === null || aviso === undefined || aviso === '') return '';
+      return String(aviso);
+    }
+
+    function renderRepresentatividad(historial) {
+      const nivel = obtenerRepresentatividad(historial);
+      const avisoDistancia = obtenerAvisoDistancia(historial);
+
+      historialNota.textContent = '';
+      historialNota.classList.add('hidden');
+      historialBannerTexto.textContent = '';
+      historialBanner.classList.add('hidden');
+      historialNoDisponible.textContent = '';
+      historialNoDisponible.classList.add('hidden');
+      historialContenido.classList.remove('hidden');
+
+      if (nivel === 'media' && avisoDistancia) {
+        historialNota.textContent = avisoDistancia;
         historialNota.classList.remove('hidden');
-      } else {
-        historialNota.textContent = '';
-        historialNota.classList.add('hidden');
+      } else if (nivel === 'baja' && avisoDistancia) {
+        historialBannerTexto.textContent = avisoDistancia;
+        historialBanner.classList.remove('hidden');
+      } else if (nivel === 'no_disponible') {
+        historialContenido.classList.add('hidden');
+        if (avisoDistancia) {
+          historialNoDisponible.textContent = avisoDistancia;
+          historialNoDisponible.classList.remove('hidden');
+        }
       }
     }
 
@@ -988,9 +1093,20 @@
       }
     }
 
+    function quitarAvisoDuplicado(texto, repetido) {
+      if (!texto || !repetido) return texto;
+      if (texto === repetido) return '';
+      const indice = texto.indexOf(repetido);
+      if (indice === -1) return texto;
+      return (texto.slice(0, indice) + texto.slice(indice + repetido.length)).trim();
+    }
+
     function renderAvisoHistorial(historial) {
-      if (historial?.aviso) {
-        histAviso.textContent = String(historial.aviso);
+      const aviso = historial?.aviso;
+      const avisoDistancia = obtenerAvisoDistancia(historial);
+      const avisoSinDuplicado = aviso ? quitarAvisoDuplicado(String(aviso), avisoDistancia) : '';
+      if (avisoSinDuplicado) {
+        histAviso.textContent = avisoSinDuplicado;
         histAviso.classList.remove('hidden');
       } else {
         histAviso.textContent = '';
@@ -1134,6 +1250,38 @@
       historialError.textContent = '';
       historialNota.classList.add('hidden');
       historialNota.textContent = '';
+      historialBanner.classList.add('hidden');
+      historialBannerTexto.textContent = '';
+      historialNoDisponible.classList.add('hidden');
+      historialNoDisponible.textContent = '';
+      historialContenido.classList.remove('hidden');
+      histEventoTbody.replaceChildren();
+      histMensualTbody.replaceChildren();
+      histMensualTable.classList.remove('hidden');
+      histMensualVacio.classList.add('hidden');
+      histMesesLluvia.textContent = '';
+      histTemporada.textContent = '';
+      histProbTitulo.textContent = '';
+      histProbContexto.textContent = '';
+      histProbAviso.classList.add('hidden');
+      histProbAviso.textContent = '';
+      histAviso.classList.add('hidden');
+      histAviso.textContent = '';
+      histChartFallback.classList.add('hidden');
+      histChartFallback.textContent = '';
+      tabGrafico.disabled = false;
+      tabGrafico.removeAttribute('aria-disabled');
+      panelTabla.classList.remove('hidden');
+      panelGrafico.classList.add('hidden');
+      tabTabla.setAttribute('aria-selected', 'true');
+      tabGrafico.setAttribute('aria-selected', 'false');
+      histChartCanvas.setAttribute('aria-label', 'Gráfico mensual de precipitación y temperatura de la estación');
+      histChartAlt.textContent = '';
+    }
+
+    function limpiarContenidoHistorial() {
+      destruirGraficoHistorial();
+      ultimoHistorial = null;
       histEventoTbody.replaceChildren();
       histMensualTbody.replaceChildren();
       histMensualTable.classList.remove('hidden');
@@ -1168,9 +1316,17 @@
       }
 
       try {
-        ultimoHistorial = historial;
+        const nivel = obtenerRepresentatividad(historial);
         historialTitle.textContent = construirTituloHistorial(historial);
-        renderNotaHistorial(historial);
+        renderRepresentatividad(historial);
+
+        if (nivel === 'no_disponible') {
+          limpiarContenidoHistorial();
+          historialSection.classList.remove('hidden');
+          return;
+        }
+
+        ultimoHistorial = historial;
         renderTablaEvento(j);
         renderTablaMensual(historial);
         renderEtiquetasHistorial(historial);
@@ -1326,15 +1482,16 @@
 
       // 4. Historial climático (campo opcional del backend; en ?mock=1 se usa el ejemplo embebido)
       const fechaFormulario = document.getElementById('fecha').value;
-      const historial = usarMockHistorial
-        ? {
-            ...MOCK_HISTORIAL,
-            probabilidad_lluvia_evento: {
-              ...MOCK_HISTORIAL.probabilidad_lluvia_evento,
-              fecha: fechaFormulario || MOCK_HISTORIAL.probabilidad_lluvia_evento.fecha
-            }
-          }
-        : j.historial_climatico;
+      let historial = j.historial_climatico;
+      if (usarMockHistorial) {
+        const probabilidadMock = MOCK_HISTORIAL.probabilidad_lluvia_evento;
+        historial = {
+          ...MOCK_HISTORIAL,
+          probabilidad_lluvia_evento: probabilidadMock
+            ? { ...probabilidadMock, fecha: fechaFormulario || probabilidadMock.fecha }
+            : null
+        };
+      }
       renderHistorial(j, historial);
 
       resultsSection.classList.remove('hidden');
