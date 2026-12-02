@@ -56,6 +56,35 @@ Orquestador Core (invoca y adjunta el resultado), adaptador SENAMHI (CSV ya carg
   siempre deben estar presentes en la lista.
 - RF-22: EL CAMPO `historial_climatico` DEBE ser opcional en `EvaluacionResponse` para no romper
   respuestas ni clientes existentes.
+- RF-23: EL SISTEMA DEBE clasificar la representatividad de la estación como `alta`, `media`,
+  `baja` o `no_disponible` usando `DISTANCIA_ALTA_KM`, `DISTANCIA_MEDIA_KM` y
+  `DISTANCIA_MAXIMA_KM` (25, 50 y 100 km por defecto), con los bordes inclusivos.
+- RF-24: EL SISTEMA DEBE devolver `aviso_distancia` con el nombre de la estación y la distancia:
+  `null` para `alta`, aviso suave para `media`, aviso fuerte para `baja` y aviso de ausencia de
+  estación representativa para `no_disponible`.
+- RF-25: EL SISTEMA DEBE incluir `representatividad` y `aviso_distancia` dentro de
+  `historial_climatico.estacion`, manteniendo la compatibilidad del contrato.
+- RF-26: SI la representatividad es `no_disponible`, ENTONCES EL SISTEMA DEBE devolver
+  `mensual`, `meses_mayor_lluvia`, `temporada_lluviosa` y `probabilidad_lluvia_evento` en `null`,
+  conservar la estación con su aviso, no procesar el CSV y no tratar el caso como error de la
+  evaluación.
+- RF-27: SI la representatividad es `baja`, ENTONCES EL SISTEMA DEBE mantener todos los datos y
+  agregar la advertencia de distancia también al campo general `aviso`.
+- RF-28: EL SISTEMA DEBE leer los tres umbrales de distancia desde configuración (`.env`) y
+  mantener los 12 meses del contrato cuando la representatividad no sea `no_disponible`.
+
+### Niveles de representatividad
+
+| Distancia `d` (km) | `representatividad` | `aviso_distancia` | Datos del historial |
+|---|---|---|---|
+| `d <= DISTANCIA_ALTA_KM` (25) | `alta` | `null` | completos |
+| `DISTANCIA_ALTA_KM < d <= DISTANCIA_MEDIA_KM` (50) | `media` | aviso suave; resultado referencial | completos |
+| `DISTANCIA_MEDIA_KM < d <= DISTANCIA_MAXIMA_KM` (100) | `baja` | aviso fuerte; clima posiblemente distinto | completos |
+| `d > DISTANCIA_MAXIMA_KM` o distancia desconocida | `no_disponible` | aviso de estación no representativa | `mensual`, `meses_mayor_lluvia`, `temporada_lluviosa` y probabilidad en `null` |
+
+Los textos son generados por `clasificar_representatividad()` y siempre incluyen el nombre de la
+estación y la distancia cuando se conoce. Los bordes exactos 25, 50 y 100 km pertenecen al nivel
+inmediatamente inferior de la tabla (`<=`).
 
 ## Reglas de cálculo
 - **Agregación diaria:** se suman los valores válidos de PP por fecha. Si no hay ningún PP
@@ -80,7 +109,12 @@ Se agrega como campo opcional de `EvaluacionResponse`:
 
 ```json
 "historial_climatico": {
-  "estacion": {"nombre": "Matucana", "distancia_km": 77.94},
+  "estacion": {
+    "nombre": "Matucana",
+    "distancia_km": 77.94,
+    "representatividad": "baja",
+    "aviso_distancia": "La estación Matucana está a 77.94 km y puede tener un clima distinto al de la locación (altitud, costa, sierra o selva). Interpreta estos datos solo como referencia."
+  },
   "periodo": {"anio_inicio": 2019, "anio_fin": 2025, "anios_con_datos": 7},
   "mensual": [
     {
@@ -106,8 +140,12 @@ Se agrega como campo opcional de `EvaluacionResponse`:
 }
 ```
 
-`mensual` siempre trae los 12 meses. `temporada_lluviosa` puede ser `null`. `aviso` incluye la
-leyenda histórica y, cuando corresponde, el mensaje de "sin lluvias significativas".
+`mensual` siempre trae los 12 meses cuando hay datos y la representatividad no es
+`no_disponible`. En `no_disponible`, `mensual` y `meses_mayor_lluvia` son `null`,
+`temporada_lluviosa` y `probabilidad_lluvia_evento` también, pero `estacion` conserva
+`representatividad` y `aviso_distancia` para que el frontend explique el motivo. `aviso` incluye
+la leyenda histórica, la advertencia de distancia cuando el nivel es `baja` y, cuando corresponde,
+el mensaje de "sin lluvias significativas".
 
 ## Caché
 - Clave: `historial:resumen:<sha256(estación + umbral)>`. El umbral forma parte de la clave para
@@ -116,6 +154,8 @@ leyenda histórica y, cuando corresponde, el mensaje de "sin lluvias significati
 - TTL: `HISTORIAL_CACHE_TTL_SECONDS` (86400 s por defecto).
 - La probabilidad se calcula al momento desde los totales diarios cacheados; así la misma
   entrada sirve para cualquier fecha de evento sin multiplicar claves.
+- La representatividad no se cachea: se recalcula con la distancia de la estación y los umbrales
+  vigentes. El resumen mensual cacheado no cambia si solo cambian `DISTANCIA_*`.
 - Si Redis no está disponible, `cache.py` degrada a memoria (spec 04).
 
 ## Casos borde
@@ -129,6 +169,15 @@ leyenda histórica y, cuando corresponde, el mensaje de "sin lluvias significati
 - Varios tramos sobre el promedio: se elige el más largo y, en empate, el de mayor frecuencia.
 - Umbral exacto: `PP = 0.1` con umbral `0.1` cuenta como lluvioso (comparación `>=`).
 - Valores inválidos: PP negativo, HR fuera de 0–100 o TEMP fuera de -90–60 se ignoran.
+- Bordes de distancia: 25 km es `alta`, 50 km es `media` y 100 km es `baja`; un valor apenas
+  superior pasa al siguiente nivel.
+- Distancia desconocida (`distancia_km = null`): se clasifica como `no_disponible` y no se
+  procesa el CSV.
+- `no_disponible`: la evaluación responde normalmente, con los campos pesados en `null` y sin
+  agregar una advertencia de error; el motivo queda en `estacion.aviso_distancia` y en `aviso`.
+- `baja`: se conservan los datos y la advertencia de distancia se agrega al `aviso` general.
+- Cambio de `DISTANCIA_*` en `.env`: se reclasifica la estación; el resumen cacheado no se
+  invalida porque no depende de esos umbrales.
 - Cambio de `UMBRAL_LLUVIA_MM`: nueva clave de caché, no se mezclan resultados.
 - Fallo de SENAMHI o del cálculo: la respuesta conserva las demás fuentes y agrega una
   advertencia; `historial_climatico` queda en `null`.
@@ -150,9 +199,10 @@ en el frontend (spec 05, otra persona).
 integración.
 
 ## Criterios de aceptación
-- [ ] Todos los RF-9 a RF-22 tienen al menos un test en `tests/test_historial.py`.
+- [ ] Todos los RF-9 a RF-28 tienen al menos un test en `tests/test_historial.py`.
 - [ ] La suite completa (`pytest`) queda en verde y sin llamadas reales a la red.
 - [ ] El campo es opcional y las respuestas anteriores siguen siendo válidas.
-- [ ] La evaluación responde 200 aunque falle el historial o SENAMHI.
+- [ ] La evaluación responde 200 aunque falle el historial, SENAMHI o la estación no sea
+  representativa.
 - [ ] README, `.env.example` y `docs/prompts.md` actualizados.
 - [ ] No se modificó la carpeta `frontend/`.

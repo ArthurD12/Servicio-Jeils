@@ -1,7 +1,9 @@
 {
   "estacion": {
     "nombre": "MATUCANA",
-    "distancia_km": 80.98
+    "distancia_km": 75.91,
+    "representatividad": "baja",
+    "aviso_distancia": "La estación MATUCANA está a 75.91 km y puede tener un clima distinto al de la locación (altitud, costa, sierra o selva). Interpreta estos datos solo como referencia."
   },
   "periodo": {
     "anio_inicio": 2015,
@@ -129,5 +131,5 @@
     "umbral_mm": 0.1,
     "bajo_muestra": false
   },
-  "aviso": "Estimación basada en datos históricos; no constituye un pronóstico."
+  "aviso": "Estimación basada en datos históricos; no constituye un pronóstico. La estación MATUCANA está a 75.91 km y puede tener un clima distinto al de la locación (altitud, costa, sierra o selva). Interpreta estos datos solo como referencia."
 }

@@ -24,6 +24,7 @@ from jeils.contracts import (
     HistorialPeriodo,
     Locacion,
     ProbabilidadLluviaEvento,
+    Representatividad,
     TemporadaLluviosa,
 )
 
@@ -54,6 +55,55 @@ AVISO_SIN_LLUVIAS = (
 
 UMBRAL_SIN_LLUVIAS_PCT = 5.0
 MUESTRA_MINIMA_DIAS = 10
+
+
+def clasificar_representatividad(
+    distancia_km: float | None,
+    nombre_estacion: str,
+    distancia_alta_km: float = 25.0,
+    distancia_media_km: float = 50.0,
+    distancia_maxima_km: float = 100.0,
+) -> tuple[Representatividad, str | None]:
+    """Clasifica la estación según su distancia a la locación.
+
+    Devuelve ``(nivel, aviso_distancia)``. Los bordes son inclusivos:
+    25 km es "alta", 50 km es "media" y 100 km es "baja".
+    """
+
+    if distancia_km is None:
+        mensaje = (
+            f"No se pudo calcular la distancia a la estación "
+            f"{nombre_estacion}; no se puede confirmar que sea "
+            "representativa."
+        )
+        return "no_disponible", mensaje
+
+    distancia = round(float(distancia_km), 2)
+
+    if distancia <= distancia_alta_km:
+        return "alta", None
+
+    if distancia <= distancia_media_km:
+        mensaje = (
+            f"La estación {nombre_estacion} está a {distancia:.2f} km; "
+            "el resultado es referencial."
+        )
+        return "media", mensaje
+
+    if distancia <= distancia_maxima_km:
+        mensaje = (
+            f"La estación {nombre_estacion} está a {distancia:.2f} km y "
+            "puede tener un clima distinto al de la locación (altitud, "
+            "costa, sierra o selva). Interpreta estos datos solo como "
+            "referencia."
+        )
+        return "baja", mensaje
+
+    mensaje = (
+        "No hay una estación meteorológica representativa cerca de esta "
+        f"locación (la más cercana está a {distancia:.2f} km)."
+    )
+    return "no_disponible", mensaje
 
 
 def _limpiar_datos(datos: pd.DataFrame | None) -> pd.DataFrame:
@@ -434,8 +484,26 @@ def construir_historial(
     fecha_evento: date,
     umbral_lluvia_mm: float = 0.1,
     ventana_dias: int = 3,
+    distancia_alta_km: float = 25.0,
+    distancia_media_km: float = 50.0,
+    distancia_maxima_km: float = 100.0,
 ) -> HistorialClimatico:
     """Construye el contrato completo a partir de los registros de una estación."""
+
+    representatividad, aviso_distancia = clasificar_representatividad(
+        estacion.distancia_km,
+        estacion.nombre,
+        distancia_alta_km,
+        distancia_media_km,
+        distancia_maxima_km,
+    )
+
+    if representatividad == "no_disponible":
+        return _historial_no_disponible(
+            estacion,
+            representatividad,
+            aviso_distancia,
+        )
 
     resumen = _resumen_cacheable(datos, umbral_lluvia_mm)
 
@@ -445,6 +513,9 @@ def construir_historial(
         fecha_evento,
         umbral_lluvia_mm,
         ventana_dias,
+        distancia_alta_km,
+        distancia_media_km,
+        distancia_maxima_km,
     )
 
 
@@ -497,14 +568,58 @@ def _resumen_cacheable(
     }
 
 
+def _historial_no_disponible(
+    estacion: Estacion,
+    representatividad: Representatividad,
+    aviso_distancia: str,
+) -> HistorialClimatico:
+    """Contrato mínimo cuando la estación no es representativa.
+
+    No incluye datos climáticos para no gastar tiempo procesando el CSV.
+    """
+
+    return HistorialClimatico(
+        estacion=HistorialEstacion(
+            nombre=estacion.nombre,
+            distancia_km=estacion.distancia_km,
+            representatividad=representatividad,
+            aviso_distancia=aviso_distancia,
+        ),
+        periodo=HistorialPeriodo(),
+        mensual=None,
+        meses_mayor_lluvia=None,
+        temporada_lluviosa=None,
+        probabilidad_lluvia_evento=None,
+        aviso=aviso_distancia,
+    )
+
+
 def _historial_desde_resumen(
     estacion: Estacion,
     resumen: dict,
     fecha_evento: date,
     umbral_lluvia_mm: float,
     ventana_dias: int,
+    distancia_alta_km: float = 25.0,
+    distancia_media_km: float = 50.0,
+    distancia_maxima_km: float = 100.0,
 ) -> HistorialClimatico:
     """Reconstruye el contrato desde un resumen cacheado."""
+
+    representatividad, aviso_distancia = clasificar_representatividad(
+        estacion.distancia_km,
+        estacion.nombre,
+        distancia_alta_km,
+        distancia_media_km,
+        distancia_maxima_km,
+    )
+
+    if representatividad == "no_disponible":
+        return _historial_no_disponible(
+            estacion,
+            representatividad,
+            aviso_distancia,
+        )
 
     mensual = [HistorialMes(**fila) for fila in resumen["mensual"]]
     periodo = HistorialPeriodo(**resumen["periodo"])
@@ -523,6 +638,10 @@ def _historial_desde_resumen(
     temporada = detectar_temporada(filas_mensuales)
 
     aviso = AVISO_HISTORICO
+
+    if representatividad == "baja" and aviso_distancia:
+        aviso = f"{aviso} {aviso_distancia}"
+
     porcentajes = [
         fila.dias_con_lluvia_pct
         for fila in mensual
@@ -540,6 +659,8 @@ def _historial_desde_resumen(
         estacion=HistorialEstacion(
             nombre=estacion.nombre,
             distancia_km=estacion.distancia_km,
+            representatividad=representatividad,
+            aviso_distancia=aviso_distancia,
         ),
         periodo=periodo,
         mensual=mensual,
@@ -585,12 +706,30 @@ async def calcular_historial_climatico(
     configuracion = get_settings()
     umbral = configuracion.umbral_lluvia_mm
     ventana = configuracion.ventana_dias
+    distancia_alta = configuracion.distancia_alta_km
+    distancia_media = configuracion.distancia_media_km
+    distancia_maxima = configuracion.distancia_maxima_km
     cache = cache or get_cache()
     cargar_datos = cargar_datos or _cargar_datos
 
     clave = None
 
     if estacion is not None:
+        representatividad, aviso_distancia = clasificar_representatividad(
+            estacion.distancia_km,
+            estacion.nombre,
+            distancia_alta,
+            distancia_media,
+            distancia_maxima,
+        )
+
+        if representatividad == "no_disponible":
+            return _historial_no_disponible(
+                estacion,
+                representatividad,
+                aviso_distancia,
+            )
+
         clave = _clave_resumen(estacion, umbral)
         guardado = await cache.get(clave)
 
@@ -601,6 +740,9 @@ async def calcular_historial_climatico(
                 fecha_evento,
                 umbral,
                 ventana,
+                distancia_alta,
+                distancia_media,
+                distancia_maxima,
             )
 
     datos = await cargar_datos()
@@ -621,6 +763,21 @@ async def calcular_historial_climatico(
         != _identidad_estacion(estacion)
     ):
         estacion = estacion_elegida
+        representatividad, aviso_distancia = clasificar_representatividad(
+            estacion.distancia_km,
+            estacion.nombre,
+            distancia_alta,
+            distancia_media,
+            distancia_maxima,
+        )
+
+        if representatividad == "no_disponible":
+            return _historial_no_disponible(
+                estacion,
+                representatividad,
+                aviso_distancia,
+            )
+
         clave = _clave_resumen(estacion, umbral)
         guardado = await cache.get(clave)
 
@@ -631,6 +788,9 @@ async def calcular_historial_climatico(
                 fecha_evento,
                 umbral,
                 ventana,
+                distancia_alta,
+                distancia_media,
+                distancia_maxima,
             )
 
     resumen = _resumen_cacheable(registros, umbral)
@@ -647,4 +807,7 @@ async def calcular_historial_climatico(
         fecha_evento,
         umbral,
         ventana,
+        distancia_alta,
+        distancia_media,
+        distancia_maxima,
     )

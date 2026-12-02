@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     umbral_lluvia_mm: float = 0.1
     ventana_dias: int = 3
     historial_cache_ttl_seconds: int = 86400  # 24 h para el resumen por estación
+    distancia_alta_km: float = 25.0
+    distancia_media_km: float = 50.0
+    distancia_maxima_km: float = 100.0
 
     # Configuración del Gateway
     rate_limit_requests: int = 30

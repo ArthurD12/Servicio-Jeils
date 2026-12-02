@@ -3,6 +3,7 @@
 IMPORTANTE: no cambiar sin acuerdo del equipo (Pull Request revisado por todos).
 """
 from datetime import date, datetime, timezone
+from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -80,9 +81,14 @@ class ResultadoSenace(BaseModel):
 
 
 # ---------- Historial climático ----------
+Representatividad = Literal["alta", "media", "baja", "no_disponible"]
+
+
 class HistorialEstacion(BaseModel):
     nombre: str
     distancia_km: float | None = None
+    representatividad: Representatividad | None = None
+    aviso_distancia: str | None = None
 
 
 class HistorialPeriodo(BaseModel):
@@ -117,8 +123,8 @@ class ProbabilidadLluviaEvento(BaseModel):
 class HistorialClimatico(BaseModel):
     estacion: HistorialEstacion | None = None
     periodo: HistorialPeriodo
-    mensual: list[HistorialMes]
-    meses_mayor_lluvia: list[int] = []
+    mensual: list[HistorialMes] | None = None
+    meses_mayor_lluvia: list[int] | None = None
     temporada_lluviosa: TemporadaLluviosa | None = None
     probabilidad_lluvia_evento: ProbabilidadLluviaEvento | None = None
     aviso: str = "Estimación basada en datos históricos; no constituye un pronóstico."

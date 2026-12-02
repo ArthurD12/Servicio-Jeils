@@ -22,6 +22,7 @@ from jeils.historial import (
     calcular_historial_climatico,
     calcular_meses_mayor_lluvia,
     calcular_periodo,
+    clasificar_representatividad,
     construir_historial,
     detectar_temporada,
     probabilidad_dia,
@@ -39,6 +40,19 @@ ESTACION = Estacion(
     distancia_km=0.5,
 )
 LOCACION = Locacion(latitud=-12.05, longitud=-77.04)
+
+
+def _config_historial(**cambios):
+    valores = {
+        "umbral_lluvia_mm": 0.1,
+        "ventana_dias": 3,
+        "historial_cache_ttl_seconds": 86400,
+        "distancia_alta_km": 25.0,
+        "distancia_media_km": 50.0,
+        "distancia_maxima_km": 100.0,
+    }
+    valores.update(cambios)
+    return SimpleNamespace(**valores)
 
 
 @pytest.fixture
@@ -220,6 +234,145 @@ def test_periodo_refleja_los_anios_reales(datos_historial):  # RF-17
     }
 
 
+def test_representatividad_bordes_exactos():  # RF-23
+    casos = [
+        (0.0, "alta"),
+        (25.0, "alta"),
+        (25.01, "media"),
+        (50.0, "media"),
+        (50.01, "baja"),
+        (100.0, "baja"),
+        (100.01, "no_disponible"),
+    ]
+
+    for distancia, esperado in casos:
+        nivel, aviso = clasificar_representatividad(
+            distancia, "MATUCANA"
+        )
+        assert nivel == esperado, distancia
+        if esperado == "alta":
+            assert aviso is None
+        else:
+            assert aviso
+
+
+def test_aviso_media_incluye_estacion_y_distancia():  # RF-24
+    nivel, aviso = clasificar_representatividad(35.0, "MATUCANA")
+
+    assert nivel == "media"
+    assert aviso is not None
+    assert "MATUCANA" in aviso
+    assert "35.00 km" in aviso
+    assert "referencial" in aviso
+
+
+def test_aviso_baja_advierte_clima_distinto():  # RF-24
+    nivel, aviso = clasificar_representatividad(75.91, "MATUCANA")
+
+    assert nivel == "baja"
+    assert aviso is not None
+    assert "MATUCANA" in aviso
+    assert "75.91 km" in aviso
+    assert "clima distinto" in aviso
+    assert "referencia" in aviso
+
+
+def test_aviso_no_disponible_indica_distancia():  # RF-24
+    nivel, aviso = clasificar_representatividad(273.68, "IMATA")
+
+    assert nivel == "no_disponible"
+    assert aviso is not None
+    assert "No hay una estación meteorológica representativa" in aviso
+    assert "273.68 km" in aviso
+
+
+def test_sin_distancia_es_no_disponible():  # RF-23
+    nivel, aviso = clasificar_representatividad(None, "MATUCANA")
+
+    assert nivel == "no_disponible"
+    assert aviso is not None
+    assert "no se pudo calcular la distancia" in aviso.lower()
+
+
+def test_contrato_incluye_representatividad_y_aviso(datos_historial):  # RF-25
+    resultado = construir_historial(
+        ESTACION,
+        datos_historial,
+        date(2026, 10, 5),
+    )
+
+    assert resultado.estacion.representatividad == "alta"
+    assert resultado.estacion.aviso_distancia is None
+
+
+def test_no_disponible_devuelve_campos_null(datos_historial):  # RF-26
+    estacion = Estacion(
+        nombre="IMATA",
+        latitud=-15.8427,
+        longitud=-71.0906,
+        altitud=4475,
+        distancia_km=273.68,
+    )
+
+    resultado = construir_historial(
+        estacion,
+        datos_historial,
+        date(2026, 10, 5),
+    )
+
+    assert resultado.estacion is not None
+    assert resultado.estacion.representatividad == "no_disponible"
+    assert resultado.estacion.aviso_distancia
+    assert resultado.periodo.anio_inicio is None
+    assert resultado.periodo.anios_con_datos == 0
+    assert resultado.mensual is None
+    assert resultado.meses_mayor_lluvia is None
+    assert resultado.temporada_lluviosa is None
+    assert resultado.probabilidad_lluvia_evento is None
+    assert resultado.aviso == resultado.estacion.aviso_distancia
+
+
+def test_baja_mantiene_datos_y_aviso_general(datos_historial):  # RF-27
+    estacion = Estacion(
+        nombre="MATUCANA",
+        latitud=-11.8391,
+        longitud=-76.378,
+        altitud=2421,
+        distancia_km=75.91,
+    )
+
+    resultado = construir_historial(
+        estacion,
+        datos_historial,
+        date(2026, 10, 5),
+    )
+
+    assert resultado.estacion.representatividad == "baja"
+    assert resultado.mensual is not None
+    assert len(resultado.mensual) == 12
+    assert resultado.meses_mayor_lluvia is not None
+    assert resultado.estacion.aviso_distancia in resultado.aviso
+    assert "clima distinto" in resultado.aviso
+
+
+def test_contrato_mantiene_12_meses_si_hay_datos(datos_historial):  # RF-28
+    for distancia in (0.0, 35.0, 75.0):
+        estacion = Estacion(
+            nombre="MATUCANA",
+            latitud=-11.8391,
+            longitud=-76.378,
+            distancia_km=distancia,
+        )
+        resultado = construir_historial(
+            estacion,
+            datos_historial,
+            date(2026, 10, 5),
+        )
+
+        assert resultado.mensual is not None
+        assert len(resultado.mensual) == 12
+
+
 class CacheFalsa:
     def __init__(self):
         self.datos = {}
@@ -239,11 +392,7 @@ async def test_resumen_se_cachea_por_estacion(
     monkeypatch.setattr(
         historial,
         "get_settings",
-        lambda: SimpleNamespace(
-            umbral_lluvia_mm=0.1,
-            ventana_dias=3,
-            historial_cache_ttl_seconds=86400,
-        ),
+        lambda: _config_historial(),
     )
 
     cache = CacheFalsa()
@@ -288,11 +437,7 @@ async def test_historial_reutiliza_el_csv_del_adaptador(
     monkeypatch.setattr(
         historial,
         "get_settings",
-        lambda: SimpleNamespace(
-            umbral_lluvia_mm=0.1,
-            ventana_dias=3,
-            historial_cache_ttl_seconds=86400,
-        ),
+        lambda: _config_historial(),
     )
     monkeypatch.setattr(
         historial.senamhi,
@@ -318,6 +463,113 @@ async def test_historial_reutiliza_el_csv_del_adaptador(
 
     assert resultado is not None
     assert resultado.periodo.anio_inicio == 2019
+
+
+async def test_no_disponible_no_carga_el_csv(monkeypatch):  # RF-26
+    monkeypatch.setattr(
+        historial,
+        "get_settings",
+        lambda: _config_historial(),
+    )
+
+    async def carga_prohibida():
+        raise AssertionError("No debía cargar el CSV para no_disponible")
+
+    estacion = Estacion(
+        nombre="IMATA",
+        latitud=-15.8427,
+        longitud=-71.0906,
+        altitud=4475,
+        distancia_km=273.68,
+    )
+
+    resultado = await calcular_historial_climatico(
+        LOCACION,
+        date(2026, 10, 5),
+        estacion,
+        cargar_datos=carga_prohibida,
+        cache=CacheFalsa(),
+    )
+
+    assert resultado is not None
+    assert resultado.estacion.representatividad == "no_disponible"
+    assert resultado.mensual is None
+
+
+async def test_umbrales_de_distancia_se_leen_de_config(
+    datos_historial, monkeypatch
+):  # RF-23, RF-28
+    monkeypatch.setattr(
+        historial,
+        "get_settings",
+        lambda: _config_historial(
+            distancia_alta_km=1.0,
+            distancia_media_km=2.0,
+            distancia_maxima_km=3.0,
+        ),
+    )
+
+    estacion = Estacion(
+        nombre="Estacion Prueba",
+        latitud=-12.05,
+        longitud=-77.04,
+        altitud=100,
+        distancia_km=1.5,
+    )
+
+    resultado = await calcular_historial_climatico(
+        LOCACION,
+        date(2026, 1, 20),
+        estacion,
+        cargar_datos=lambda: _datos_async(datos_historial),
+        cache=CacheFalsa(),
+    )
+
+    assert resultado is not None
+    assert resultado.estacion.representatividad == "media"
+
+
+async def _datos_async(datos):
+    return datos
+
+
+async def test_evaluacion_no_disponible_sigue_respondiendo():  # RF-26
+    request = EvaluacionRequest(
+        locacion=LOCACION,
+        fecha_evento=date(2026, 10, 5),
+    )
+    estacion = Estacion(
+        nombre="IMATA",
+        latitud=-15.8427,
+        longitud=-71.0906,
+        altitud=4475,
+        distancia_km=273.68,
+    )
+
+    async def senamhi_ok(locacion, fecha_evento):
+        return ResultadoSenamhi(estacion=estacion)
+
+    async def senace_ok(locacion):
+        return ResultadoSenace()
+
+    respuesta = await evaluar_locacion(
+        request,
+        senamhi_ok,
+        senace_ok,
+        calcular_historial=historial.calcular_historial_climatico,
+    )
+
+    assert respuesta.senamhi is not None
+    assert respuesta.senace is not None
+    assert respuesta.historial_climatico is not None
+    assert respuesta.historial_climatico.estacion.representatividad == (
+        "no_disponible"
+    )
+    assert respuesta.historial_climatico.mensual is None
+    assert respuesta.historial_climatico.meses_mayor_lluvia is None
+    assert respuesta.historial_climatico.temporada_lluviosa is None
+    assert respuesta.historial_climatico.probabilidad_lluvia_evento is None
+    assert respuesta.advertencias == []
 
 
 async def test_orquestador_incluye_historial(datos_historial):  # RF-19
