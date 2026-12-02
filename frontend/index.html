@@ -257,6 +257,202 @@
       font-weight: 600;
     }
 
+    /* Historial climático */
+    .mock-banner {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .historial {
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .historial h3 {
+      font-size: 1rem;
+      margin: 1.25rem 0 0.5rem;
+    }
+
+    .hist-note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0.35rem 0 1rem;
+    }
+
+    .hist-error {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border: 1px solid #f87171;
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    .hist-table {
+      min-width: 560px;
+    }
+
+    .hist-table th,
+    .hist-table td {
+      white-space: nowrap;
+    }
+
+    .hist-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin: 1.25rem 0 0.75rem;
+    }
+
+    .tab-btn {
+      background: #f1f5f9;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .tab-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 320px;
+      width: 100%;
+    }
+
+    .chart-fallback {
+      color: var(--warn-text);
+      background: var(--warn-bg);
+      border-left: 5px solid var(--warn-border);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    .hist-labels {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin: 1rem 0;
+    }
+
+    .hist-label {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .rain-badge {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+      border-radius: 999px;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-left: 0.4rem;
+    }
+
+    .season-badge {
+      background: #dbeafe;
+      color: #1e40af;
+      border-radius: 999px;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .prob-card {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 1rem;
+      margin: 1rem 0;
+    }
+
+    .prob-titulo {
+      font-weight: 700;
+    }
+
+    .prob-contexto {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+
+    .prob-aviso {
+      color: var(--warn-text);
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+    }
+
+    .hist-aviso {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-style: italic;
+      margin-top: 1rem;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 1rem 0.75rem;
+      }
+
+      .hist-tabs {
+        flex-wrap: wrap;
+      }
+
+      .chart-wrapper {
+        height: 280px;
+      }
+
+      .hist-table {
+        min-width: 520px;
+      }
+    }
+
     .hidden {
       display: none;
     }
@@ -341,6 +537,81 @@
       </div>
       <p class="station-info" id="res-station">Estación utilizada: -- (Distancia: -- km)</p>
 
+      <!-- SECCIÓN 3: HISTORIAL CLIMÁTICO (opcional, depende del backend) -->
+      <section id="historial-section" class="historial hidden" aria-labelledby="historial-title">
+        <h2 id="historial-title">Historial climático de la estación —</h2>
+        <!-- Etiqueta visible solo en modo de prueba (?mock=1) -->
+        <div id="mock-banner" class="mock-banner hidden" role="status">
+          Modo de prueba — Datos simulados
+        </div>
+        <p id="historial-nota" class="hist-note hidden"></p>
+        <div id="historial-error" class="hist-error hidden" role="alert"></div>
+
+        <h3>Día del evento</h3>
+        <div class="table-scroll">
+          <table class="hist-table">
+            <caption class="sr-only">Indicadores meteorológicos del día del evento</caption>
+            <thead>
+              <tr>
+                <th scope="col">Indicador</th>
+                <th scope="col">Resultado</th>
+              </tr>
+            </thead>
+            <tbody id="hist-evento-tbody"></tbody>
+          </table>
+        </div>
+
+        <h3>Vista mensual (enero – diciembre)</h3>
+        <div class="hist-tabs" role="tablist" aria-label="Vista de datos mensuales">
+          <button type="button" id="tab-tabla" class="tab-btn" role="tab" aria-selected="true"
+            aria-controls="panel-tabla">Tabla</button>
+          <button type="button" id="tab-grafico" class="tab-btn" role="tab" aria-selected="false"
+            aria-controls="panel-grafico">Gráfico</button>
+        </div>
+
+        <div id="panel-tabla" class="hist-panel" role="tabpanel" aria-labelledby="tab-tabla">
+          <div id="hist-chart-fallback" class="chart-fallback hidden" role="status"></div>
+          <div class="table-scroll">
+            <table id="hist-mensual-table" class="hist-table">
+              <caption class="sr-only">Promedios mensuales históricos de la estación</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Mes</th>
+                  <th scope="col">Temp. media (°C)</th>
+                  <th scope="col">Humedad media (%)</th>
+                  <th scope="col">Precipitación total media (mm)</th>
+                  <th scope="col">% días con lluvia</th>
+                </tr>
+              </thead>
+              <tbody id="hist-mensual-tbody"></tbody>
+            </table>
+          </div>
+          <p id="hist-mensual-vacio" class="hist-note hidden">Sin datos mensuales en el registro histórico.</p>
+        </div>
+
+        <div id="panel-grafico" class="hist-panel hidden" role="tabpanel" aria-labelledby="tab-grafico">
+          <div class="chart-wrapper">
+            <canvas id="hist-chart" role="img"
+              aria-label="Gráfico mensual de precipitación y temperatura de la estación"></canvas>
+          </div>
+          <p id="hist-chart-alt" class="sr-only"></p>
+          <p class="hist-note">Las barras resaltadas y la etiqueta “Lluvioso” identifican los meses con mayor lluvia.</p>
+        </div>
+
+        <div class="hist-labels">
+          <span id="hist-meses-lluvia" class="hist-label"></span>
+          <span id="hist-temporada" class="hist-label"></span>
+        </div>
+
+        <div id="hist-prob-card" class="prob-card">
+          <div id="hist-prob-titulo" class="prob-titulo"></div>
+          <div id="hist-prob-contexto" class="prob-contexto"></div>
+          <div id="hist-prob-aviso" class="prob-aviso hidden"></div>
+        </div>
+
+        <p id="hist-aviso" class="hist-aviso hidden"></p>
+      </section>
+
       <!-- Proyectos SENACE -->
       <h2 style="margin-top: 1.5rem;">Proyectos de SENACE en la zona</h2>
       <div id="senace-unavailable" class="hidden"
@@ -366,6 +637,8 @@
 
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Chart.js para el gráfico mensual (versión fija) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script>
     const form = document.getElementById('f');
     const submitBtn = document.getElementById('submit-btn');
@@ -374,6 +647,68 @@
     const avisosContainer = document.getElementById('avisos');
     const latInput = document.getElementById('latitud');
     const lonInput = document.getElementById('longitud');
+
+    // Historial climático (frontend)
+    const DISTANCIA_ESTACION_LEJANA_KM = 50;
+    const MESES_NOMBRE = {
+      1: 'Enero', 2: 'Febrero', 3: 'Marzo', 4: 'Abril', 5: 'Mayo', 6: 'Junio',
+      7: 'Julio', 8: 'Agosto', 9: 'Septiembre', 10: 'Octubre', 11: 'Noviembre', 12: 'Diciembre'
+    };
+    const usarMockHistorial = new URLSearchParams(window.location.search).get('mock') === '1';
+    const mockBanner = document.getElementById('mock-banner');
+    const historialSection = document.getElementById('historial-section');
+    const historialTitle = document.getElementById('historial-title');
+    const historialNota = document.getElementById('historial-nota');
+    const historialError = document.getElementById('historial-error');
+    const histEventoTbody = document.getElementById('hist-evento-tbody');
+    const histMensualTable = document.getElementById('hist-mensual-table');
+    const histMensualTbody = document.getElementById('hist-mensual-tbody');
+    const histMensualVacio = document.getElementById('hist-mensual-vacio');
+    const histMesesLluvia = document.getElementById('hist-meses-lluvia');
+    const histTemporada = document.getElementById('hist-temporada');
+    const histProbCard = document.getElementById('hist-prob-card');
+    const histProbTitulo = document.getElementById('hist-prob-titulo');
+    const histProbContexto = document.getElementById('hist-prob-contexto');
+    const histProbAviso = document.getElementById('hist-prob-aviso');
+    const histAviso = document.getElementById('hist-aviso');
+    const tabTabla = document.getElementById('tab-tabla');
+    const tabGrafico = document.getElementById('tab-grafico');
+    const panelTabla = document.getElementById('panel-tabla');
+    const panelGrafico = document.getElementById('panel-grafico');
+    const histChartFallback = document.getElementById('hist-chart-fallback');
+    const histChartCanvas = document.getElementById('hist-chart');
+    const histChartAlt = document.getElementById('hist-chart-alt');
+    let historialChart = null;
+    let ultimoHistorial = null;
+
+    if (usarMockHistorial) {
+      mockBanner.classList.remove('hidden');
+    }
+
+    // === MOCK_HISTORIAL (solo desarrollo; eliminar este bloque si ya no se usa ?mock=1) ===
+    const MOCK_HISTORIAL = {
+      estacion: { nombre: 'Matucana', distancia_km: 77.94 },
+      periodo: { anio_inicio: 2019, anio_fin: 2025, anios_con_datos: 7 },
+      mensual: [
+        { mes: 1, nombre: 'Enero', temp_media_c: 15.4, humedad_media_pct: 61.2, precipitacion_total_media_mm: 98.3, dias_con_lluvia_pct: 54.0 },
+        { mes: 2, nombre: 'Febrero', temp_media_c: 15.6, humedad_media_pct: 63.5, precipitacion_total_media_mm: 120.1, dias_con_lluvia_pct: 60.2 },
+        { mes: 3, nombre: 'Marzo', temp_media_c: 15.2, humedad_media_pct: 62.8, precipitacion_total_media_mm: 110.7, dias_con_lluvia_pct: 58.1 },
+        { mes: 4, nombre: 'Abril', temp_media_c: 14.7, humedad_media_pct: 57.4, precipitacion_total_media_mm: 35.6, dias_con_lluvia_pct: 22.4 },
+        { mes: 5, nombre: 'Mayo', temp_media_c: 13.9, humedad_media_pct: 52.1, precipitacion_total_media_mm: 8.2, dias_con_lluvia_pct: 8.5 },
+        { mes: 6, nombre: 'Junio', temp_media_c: 13.1, humedad_media_pct: 49.8, precipitacion_total_media_mm: 2.1, dias_con_lluvia_pct: 3.0 },
+        { mes: 7, nombre: 'Julio', temp_media_c: 12.8, humedad_media_pct: 48.3, precipitacion_total_media_mm: 1.4, dias_con_lluvia_pct: 2.1 },
+        { mes: 8, nombre: 'Agosto', temp_media_c: 13.4, humedad_media_pct: 50.0, precipitacion_total_media_mm: 3.8, dias_con_lluvia_pct: 4.6 },
+        { mes: 9, nombre: 'Septiembre', temp_media_c: 14.0, humedad_media_pct: 52.7, precipitacion_total_media_mm: 10.5, dias_con_lluvia_pct: 9.8 },
+        { mes: 10, nombre: 'Octubre', temp_media_c: 14.6, humedad_media_pct: 55.3, precipitacion_total_media_mm: 24.9, dias_con_lluvia_pct: 16.3 },
+        { mes: 11, nombre: 'Noviembre', temp_media_c: 14.9, humedad_media_pct: 57.1, precipitacion_total_media_mm: 42.0, dias_con_lluvia_pct: 25.7 },
+        { mes: 12, nombre: 'Diciembre', temp_media_c: 15.1, humedad_media_pct: 59.4, precipitacion_total_media_mm: 71.6, dias_con_lluvia_pct: 41.2 }
+      ],
+      meses_mayor_lluvia: [2, 3, 1],
+      temporada_lluviosa: { meses: [12, 1, 2, 3], etiqueta: 'Diciembre – Marzo' },
+      probabilidad_lluvia_evento: { fecha: '2026-10-05', porcentaje: 12.5, ventana_dias: 3, dias_muestra: 49, umbral_mm: 0.1, bajo_muestra: false },
+      aviso: 'Estimación basada en datos históricos; no constituye un pronóstico.'
+    };
+    // === FIN MOCK_HISTORIAL ===
 
     // Inicializar mapa centrado en Perú
     const map = L.map('map').setView([-9.19, -75.0152], 5);
@@ -423,11 +758,463 @@
       }
     });
 
+    // ---------- Historial climático: helpers de formato y render ----------
+    function formatearNumero(valor, decimales) {
+      const decimalesFinal = decimales === undefined ? 1 : decimales;
+      if (valor === null || valor === undefined || valor === '') return '—';
+      const numero = Number(valor);
+      if (!Number.isFinite(numero)) return '—';
+      return numero.toFixed(decimalesFinal);
+    }
+
+    function valorNumerico(valor) {
+      if (valor === null || valor === undefined || valor === '') return null;
+      const numero = Number(valor);
+      return Number.isFinite(numero) ? numero : null;
+    }
+
+    function formatearTexto(valor) {
+      if (valor === null || valor === undefined || valor === '') return '—';
+      return String(valor);
+    }
+
+    function conUnidad(valor, unidad, decimales) {
+      const texto = formatearNumero(valor, decimales);
+      return texto === '—' ? '—' : `${texto} ${unidad}`;
+    }
+
+    function formatearFecha(fecha) {
+      if (!fecha) return '—';
+      const texto = String(fecha);
+      const coincidencia = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (coincidencia) {
+        return `${coincidencia[3]}/${coincidencia[2]}/${coincidencia[1]}`;
+      }
+      return texto;
+    }
+
+    function crearCelda(texto) {
+      const td = document.createElement('td');
+      td.textContent = texto;
+      return td;
+    }
+
+    function crearBadgeLluvioso() {
+      const badge = document.createElement('span');
+      badge.className = 'rain-badge';
+      badge.textContent = 'Lluvioso';
+      return badge;
+    }
+
+    function obtenerMensual(historial) {
+      if (!Array.isArray(historial?.mensual)) return [];
+      return historial.mensual
+        .filter((item) => {
+          const mes = Number(item?.mes);
+          return item && Number.isInteger(mes) && mes >= 1 && mes <= 12;
+        })
+        .slice()
+        .sort((a, b) => Number(a.mes) - Number(b.mes));
+    }
+
+    function obtenerSetMesesLluvia(historial) {
+      const meses = Array.isArray(historial?.meses_mayor_lluvia) ? historial.meses_mayor_lluvia : [];
+      return new Set(
+        meses
+          .map(Number)
+          .filter((numero) => Number.isInteger(numero) && numero >= 1 && numero <= 12)
+      );
+    }
+
+    function nombreMes(numero, alternativa) {
+      return alternativa || MESES_NOMBRE[Number(numero)] || `Mes ${numero}`;
+    }
+
+    function construirTituloHistorial(historial) {
+      const estacion = historial?.estacion;
+      const periodo = historial?.periodo;
+      let titulo = estacion?.nombre
+        ? `Historial climático de la estación ${estacion.nombre}`
+        : 'Historial climático de la zona';
+
+      if (estacion?.distancia_km !== null && estacion?.distancia_km !== undefined) {
+        titulo += ` (a ${formatearNumero(estacion.distancia_km, 2)} km)`;
+      }
+
+      const anios = periodo?.anios_con_datos;
+      const inicio = periodo?.anio_inicio;
+      const fin = periodo?.anio_fin;
+      if (anios !== null && anios !== undefined) {
+        titulo += `, ${anios} años de datos`;
+        if (inicio !== null && inicio !== undefined && fin !== null && fin !== undefined) {
+          titulo += ` (${inicio}-${fin})`;
+        }
+      } else if (inicio !== null && inicio !== undefined && fin !== null && fin !== undefined) {
+        titulo += `, datos de ${inicio}-${fin}`;
+      }
+      return titulo;
+    }
+
+    function renderNotaHistorial(historial) {
+      const distancia = valorNumerico(historial?.estacion?.distancia_km);
+      if (distancia !== null && distancia > DISTANCIA_ESTACION_LEJANA_KM) {
+        historialNota.textContent = `La estación está a ${formatearNumero(distancia, 2)} km de la locación; puede no representar con exactitud su clima.`;
+        historialNota.classList.remove('hidden');
+      } else {
+        historialNota.textContent = '';
+        historialNota.classList.add('hidden');
+      }
+    }
+
+    function renderTablaEvento(j) {
+      const clima = j?.senamhi?.clima || {};
+      const estacion = j?.senamhi?.estacion || {};
+      const filas = [
+        ['Temperatura', conUnidad(clima.temperatura_promedio_c, '°C', 1)],
+        ['Humedad', conUnidad(clima.humedad_promedio_pct, '%', 1)],
+        ['Precipitación', conUnidad(clima.precipitacion_promedio_mm, 'mm', 1)],
+        ['Estación meteorológica', formatearTexto(estacion.nombre)],
+        ['Distancia de la estación', conUnidad(estacion.distancia_km, 'km', 2)]
+      ];
+
+      histEventoTbody.replaceChildren();
+      filas.forEach(([indicador, resultado]) => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.scope = 'row';
+        th.textContent = indicador;
+        tr.appendChild(th);
+        tr.appendChild(crearCelda(resultado));
+        histEventoTbody.appendChild(tr);
+      });
+    }
+
+    function renderTablaMensual(historial) {
+      const mensual = obtenerMensual(historial);
+      const lluviosos = obtenerSetMesesLluvia(historial);
+      histMensualTbody.replaceChildren();
+
+      if (mensual.length === 0) {
+        histMensualTable.classList.add('hidden');
+        histMensualVacio.classList.remove('hidden');
+        return;
+      }
+
+      histMensualTable.classList.remove('hidden');
+      histMensualVacio.classList.add('hidden');
+
+      mensual.forEach((item) => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.scope = 'row';
+        th.textContent = nombreMes(item.mes, item.nombre);
+        if (lluviosos.has(Number(item.mes))) {
+          th.appendChild(crearBadgeLluvioso());
+        }
+        tr.appendChild(th);
+        tr.appendChild(crearCelda(formatearNumero(item.temp_media_c, 1)));
+        tr.appendChild(crearCelda(formatearNumero(item.humedad_media_pct, 1)));
+        tr.appendChild(crearCelda(formatearNumero(item.precipitacion_total_media_mm, 1)));
+        tr.appendChild(crearCelda(formatearNumero(item.dias_con_lluvia_pct, 1)));
+        histMensualTbody.appendChild(tr);
+      });
+    }
+
+    function renderEtiquetasHistorial(historial) {
+      const meses = Array.isArray(historial?.meses_mayor_lluvia) ? historial.meses_mayor_lluvia : [];
+      const vistos = new Set();
+      const nombres = [];
+      meses.forEach((valor) => {
+        const numero = Number(valor);
+        if (Number.isInteger(numero) && numero >= 1 && numero <= 12 && !vistos.has(numero)) {
+          vistos.add(numero);
+          nombres.push(MESES_NOMBRE[numero] || `Mes ${numero}`);
+        }
+      });
+      histMesesLluvia.textContent = nombres.length > 0
+        ? `Meses con mayor lluvia: ${nombres.join(', ')}`
+        : 'Meses con mayor lluvia: —';
+
+      const temporada = historial?.temporada_lluviosa;
+      if (temporada === null || temporada === undefined) {
+        histTemporada.textContent = 'Sin lluvias significativas en el registro histórico';
+        return;
+      }
+
+      let etiqueta = temporada?.etiqueta;
+      if (!etiqueta && Array.isArray(temporada?.meses)) {
+        etiqueta = temporada.meses
+          .map((numero) => MESES_NOMBRE[Number(numero)] || `Mes ${numero}`)
+          .join(', ');
+      }
+      histTemporada.textContent = etiqueta ? `Temporada lluviosa: ${etiqueta}` : 'Temporada lluviosa: —';
+    }
+
+    function renderProbabilidad(historial) {
+      const prob = historial?.probabilidad_lluvia_evento;
+      histProbAviso.classList.add('hidden');
+      histProbAviso.textContent = '';
+
+      if (!prob) {
+        histProbTitulo.textContent = 'Probabilidad de lluvia el día del evento: —';
+        histProbContexto.textContent = 'No hay datos de probabilidad disponibles.';
+        return;
+      }
+
+      const fecha = formatearFecha(prob.fecha);
+      const porcentaje = formatearNumero(prob.porcentaje, 1);
+      const marcaSimulado = usarMockHistorial ? ' (simulado)' : '';
+      histProbTitulo.textContent = porcentaje === '—'
+        ? `Probabilidad de lluvia el ${fecha}: —`
+        : `Probabilidad de lluvia el ${fecha}: ${porcentaje}%${marcaSimulado}`;
+
+      const contexto = [];
+      if (prob.ventana_dias !== null && prob.ventana_dias !== undefined) {
+        contexto.push(`Ventana de ±${prob.ventana_dias} días`);
+      }
+      if (prob.dias_muestra !== null && prob.dias_muestra !== undefined) {
+        contexto.push(`${prob.dias_muestra} días de muestra`);
+      }
+      if (prob.umbral_mm !== null && prob.umbral_mm !== undefined) {
+        contexto.push(`Umbral de ${formatearNumero(prob.umbral_mm, 2)} mm`);
+      }
+      histProbContexto.textContent = contexto.length > 0
+        ? contexto.join(' · ')
+        : 'Sin contexto de muestra disponible.';
+
+      if (prob.bajo_muestra === true) {
+        histProbAviso.textContent = 'Advertencia: la muestra es pequeña; interpretar el porcentaje con cautela.';
+        histProbAviso.classList.remove('hidden');
+      }
+    }
+
+    function renderAvisoHistorial(historial) {
+      if (historial?.aviso) {
+        histAviso.textContent = String(historial.aviso);
+        histAviso.classList.remove('hidden');
+      } else {
+        histAviso.textContent = '';
+        histAviso.classList.add('hidden');
+      }
+    }
+
+    function destruirGraficoHistorial() {
+      if (historialChart) {
+        historialChart.destroy();
+        historialChart = null;
+      }
+    }
+
+    function mostrarPanelHistorial(nombre) {
+      const esTabla = nombre === 'tabla';
+      panelTabla.classList.toggle('hidden', !esTabla);
+      panelGrafico.classList.toggle('hidden', esTabla);
+      tabTabla.setAttribute('aria-selected', String(esTabla));
+      tabGrafico.setAttribute('aria-selected', String(!esTabla));
+      if (!esTabla) {
+        renderGraficoHistorial();
+      }
+    }
+
+    function mostrarFallbackGraficoHistorial(mensaje) {
+      histChartFallback.textContent = mensaje;
+      histChartFallback.classList.remove('hidden');
+      tabGrafico.disabled = true;
+      tabGrafico.setAttribute('aria-disabled', 'true');
+      mostrarPanelHistorial('tabla');
+    }
+
+    function renderGraficoHistorial() {
+      if (historialChart || !ultimoHistorial) return;
+
+      const mensual = obtenerMensual(ultimoHistorial);
+      if (mensual.length === 0) {
+        mostrarFallbackGraficoHistorial('No hay datos mensuales para graficar; se muestra la tabla.');
+        return;
+      }
+
+      if (typeof window.Chart === 'undefined') {
+        mostrarFallbackGraficoHistorial('El gráfico no está disponible (Chart.js no se cargó); se muestra la tabla mensual.');
+        return;
+      }
+
+      histChartFallback.classList.add('hidden');
+      tabGrafico.disabled = false;
+      tabGrafico.removeAttribute('aria-disabled');
+
+      const lluviosos = obtenerSetMesesLluvia(ultimoHistorial);
+      const etiquetas = mensual.map((item) => nombreMes(item.mes, item.nombre));
+      const precipitacion = mensual.map((item) => valorNumerico(item.precipitacion_total_media_mm));
+      const temperatura = mensual.map((item) => valorNumerico(item.temp_media_c));
+      const colores = mensual.map((item) => lluviosos.has(Number(item.mes)) ? '#f59e0b' : '#60a5fa');
+
+      try {
+        historialChart = new window.Chart(histChartCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: etiquetas,
+            datasets: [
+              {
+                type: 'bar',
+                label: 'Precipitación (mm)',
+                data: precipitacion,
+                backgroundColor: colores,
+                borderColor: colores,
+                borderWidth: 1,
+                yAxisID: 'y',
+                order: 2
+              },
+              {
+                type: 'line',
+                label: 'Temperatura media (°C)',
+                data: temperatura,
+                borderColor: '#dc2626',
+                backgroundColor: '#dc2626',
+                tension: 0.3,
+                pointRadius: 3,
+                spanGaps: true,
+                yAxisID: 'y1',
+                order: 1
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { position: 'bottom' },
+              tooltip: {
+                callbacks: {
+                  label: (contextoItem) => {
+                    const valor = contextoItem.parsed.y;
+                    if (valor === null || valor === undefined) {
+                      return `${contextoItem.dataset.label}: —`;
+                    }
+                    const unidad = contextoItem.dataset.yAxisID === 'y1' ? '°C' : 'mm';
+                    return `${contextoItem.dataset.label}: ${formatearNumero(valor, 1)} ${unidad}`;
+                  }
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: { display: true, text: 'Precipitación (mm)' }
+              },
+              y1: {
+                position: 'right',
+                beginAtZero: false,
+                grid: { drawOnChartArea: false },
+                title: { display: true, text: 'Temperatura (°C)' }
+              }
+            }
+          }
+        });
+      } catch (error) {
+        historialChart = null;
+        mostrarFallbackGraficoHistorial('No se pudo dibujar el gráfico; se muestra la tabla mensual.');
+        return;
+      }
+
+      const nombresLluviosos = Array.from(lluviosos)
+        .map((numero) => MESES_NOMBRE[numero] || `Mes ${numero}`)
+        .join(', ');
+      const nombreEstacion = ultimoHistorial?.estacion?.nombre || 'la zona';
+      const textoAlternativo = `Gráfico mensual de ${nombreEstacion}: barras de precipitación y línea de temperatura. Meses con mayor lluvia: ${nombresLluviosos || 'no definidos'}.`;
+      histChartCanvas.setAttribute('aria-label', textoAlternativo);
+      histChartAlt.textContent = textoAlternativo;
+    }
+
+    function resetHistorial() {
+      destruirGraficoHistorial();
+      ultimoHistorial = null;
+      historialSection.classList.add('hidden');
+      historialError.classList.add('hidden');
+      historialError.textContent = '';
+      historialNota.classList.add('hidden');
+      historialNota.textContent = '';
+      histEventoTbody.replaceChildren();
+      histMensualTbody.replaceChildren();
+      histMensualTable.classList.remove('hidden');
+      histMensualVacio.classList.add('hidden');
+      histMesesLluvia.textContent = '';
+      histTemporada.textContent = '';
+      histProbTitulo.textContent = '';
+      histProbContexto.textContent = '';
+      histProbAviso.classList.add('hidden');
+      histProbAviso.textContent = '';
+      histAviso.classList.add('hidden');
+      histAviso.textContent = '';
+      histChartFallback.classList.add('hidden');
+      histChartFallback.textContent = '';
+      tabGrafico.disabled = false;
+      tabGrafico.removeAttribute('aria-disabled');
+      panelTabla.classList.remove('hidden');
+      panelGrafico.classList.add('hidden');
+      tabTabla.setAttribute('aria-selected', 'true');
+      tabGrafico.setAttribute('aria-selected', 'false');
+      histChartCanvas.setAttribute('aria-label', 'Gráfico mensual de precipitación y temperatura de la estación');
+      histChartAlt.textContent = '';
+    }
+
+    function renderHistorial(j, historial) {
+      historialError.classList.add('hidden');
+      historialError.textContent = '';
+
+      if (!historial || typeof historial !== 'object') {
+        resetHistorial();
+        return;
+      }
+
+      try {
+        ultimoHistorial = historial;
+        historialTitle.textContent = construirTituloHistorial(historial);
+        renderNotaHistorial(historial);
+        renderTablaEvento(j);
+        renderTablaMensual(historial);
+        renderEtiquetasHistorial(historial);
+        renderProbabilidad(historial);
+        renderAvisoHistorial(historial);
+        histChartFallback.classList.add('hidden');
+        tabGrafico.disabled = false;
+        tabGrafico.removeAttribute('aria-disabled');
+        mostrarPanelHistorial('tabla');
+        historialSection.classList.remove('hidden');
+
+        if (typeof window.Chart === 'undefined') {
+          mostrarFallbackGraficoHistorial('El gráfico no está disponible (Chart.js no se cargó); se muestra la tabla mensual.');
+        }
+      } catch (error) {
+        historialError.textContent = 'No se pudo mostrar el historial climático. El resto de la evaluación sigue disponible.';
+        historialError.classList.remove('hidden');
+        historialSection.classList.remove('hidden');
+      }
+    }
+
+    tabTabla.addEventListener('click', () => mostrarPanelHistorial('tabla'));
+    tabGrafico.addEventListener('click', () => {
+      if (tabGrafico.disabled) return;
+      mostrarPanelHistorial('grafico');
+    });
+    [tabTabla, tabGrafico].forEach((tab) => {
+      tab.addEventListener('keydown', (evento) => {
+        if (evento.key !== 'ArrowLeft' && evento.key !== 'ArrowRight') return;
+        evento.preventDefault();
+        const siguiente = tab === tabTabla ? tabGrafico : tabTabla;
+        if (!siguiente.disabled) {
+          siguiente.focus();
+          siguiente.click();
+        }
+      });
+    });
+
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
 
       resultsSection.classList.add('hidden');
       avisosContainer.classList.add('hidden');
+      resetHistorial();
       estado.className = "estado-box estado-loading";
       estado.textContent = "Consultando datos meteorológicos y registros de SENACE...";
       estado.classList.remove('hidden');
@@ -476,10 +1263,14 @@
         ...(j.senace?.avisos || [])
       ];
 
+      avisosContainer.replaceChildren();
       if (todasLasAdvertencias.length > 0) {
-        avisosContainer.innerHTML = todasLasAdvertencias
-          .map(a => `<div class="warning-item">⚠️ ${a}</div>`)
-          .join("");
+        todasLasAdvertencias.forEach((advertencia) => {
+          const item = document.createElement('div');
+          item.className = 'warning-item';
+          item.textContent = `⚠️ ${advertencia}`;
+          avisosContainer.appendChild(item);
+        });
         avisosContainer.classList.remove('hidden');
       } else {
         avisosContainer.classList.add('hidden');
@@ -487,13 +1278,13 @@
 
       // 2. Datos de Senamhi / Clima
       const clima = j.senamhi?.clima || {};
-      document.getElementById('res-temp').textContent = `${clima.temperatura_promedio_c ?? '--'} °C`;
-      document.getElementById('res-hum').textContent = `${clima.humedad_promedio_pct ?? '--'} %`;
-      document.getElementById('res-precip').textContent = `${clima.precipitacion_promedio_mm ?? '--'} mm`;
+      document.getElementById('res-temp').textContent = conUnidad(clima.temperatura_promedio_c, '°C', 1);
+      document.getElementById('res-hum').textContent = conUnidad(clima.humedad_promedio_pct, '%', 1);
+      document.getElementById('res-precip').textContent = conUnidad(clima.precipitacion_promedio_mm, 'mm', 1);
 
       const estacion = j.senamhi?.estacion || {};
       document.getElementById('res-station').textContent =
-        `Estación utilizada: ${estacion.nombre || 'No especificada'} (Distancia: ${estacion.distancia_km ?? '--'} km)`;
+        `Estación utilizada: ${estacion.nombre || 'No especificada'} (Distancia: ${conUnidad(estacion.distancia_km, 'km', 2)})`;
 
       // 3. Proyectos SENACE (Distinguir null de lista vacía)
       const tbody = document.getElementById('senace-tbody');
@@ -501,7 +1292,7 @@
       const emptyMsg = document.getElementById('senace-empty');
       const unavailableMsg = document.getElementById('senace-unavailable');
 
-      tbody.innerHTML = '';
+      tbody.replaceChildren();
       table.classList.add('hidden');
       emptyMsg.classList.add('hidden');
       unavailableMsg.classList.add('hidden');
@@ -514,18 +1305,37 @@
           emptyMsg.classList.remove('hidden');
         } else {
           table.classList.remove('hidden');
-          proyectos.forEach(p => {
+          proyectos.forEach((proyecto) => {
             const tr = document.createElement('tr');
-            tr.innerHTML = `
-              <td>${p.titulo_proyecto || '-'}</td>
-              <td>${p.titular || '-'}</td>
-              <td><span class="badge">${p.estado || '-'}</span></td>
-              <td>${p.fecha_inicio || '-'}</td>
-            `;
+            const tdTitulo = document.createElement('td');
+            tdTitulo.textContent = proyecto.titulo_proyecto || '-';
+            const tdTitular = document.createElement('td');
+            tdTitular.textContent = proyecto.titular || '-';
+            const tdEstado = document.createElement('td');
+            const badge = document.createElement('span');
+            badge.className = 'badge';
+            badge.textContent = proyecto.estado || '-';
+            tdEstado.appendChild(badge);
+            const tdFecha = document.createElement('td');
+            tdFecha.textContent = proyecto.fecha_inicio || '-';
+            tr.append(tdTitulo, tdTitular, tdEstado, tdFecha);
             tbody.appendChild(tr);
           });
         }
       }
+
+      // 4. Historial climático (campo opcional del backend; en ?mock=1 se usa el ejemplo embebido)
+      const fechaFormulario = document.getElementById('fecha').value;
+      const historial = usarMockHistorial
+        ? {
+            ...MOCK_HISTORIAL,
+            probabilidad_lluvia_evento: {
+              ...MOCK_HISTORIAL.probabilidad_lluvia_evento,
+              fecha: fechaFormulario || MOCK_HISTORIAL.probabilidad_lluvia_evento.fecha
+            }
+          }
+        : j.historial_climatico;
+      renderHistorial(j, historial);
 
       resultsSection.classList.remove('hidden');
     }
